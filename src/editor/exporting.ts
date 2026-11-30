@@ -135,7 +135,7 @@ export async function renderMockup(
   const k = 1.6
   const garment = preview.garment ?? 'tee'
   // Only garments with a studio photo have a realistic mockup; the others use their drawing
-  const studio = preview.mode === 'realistic' ? studioFor(garment) : null
+  const studio = preview.mode === 'realistic' ? studioFor(garment, preview.photo) : null
   // The picture's frame in shirt units: the studio photo, or the drawn shirt's box
   const f = studio ? studio.rect : { x: 0, y: 0, w: SHIRT_W, h: SHIRT_H }
   const c = makeCanvas(Math.round(f.w * k), Math.round(f.h * k))

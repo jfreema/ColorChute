@@ -1,7 +1,7 @@
 import { useSyncExternalStore } from 'react'
 import { hexToRgba, normalizeHex, RGBA } from '../lib/color'
 import { DEFAULT_DPI, SHIRT_CANVAS } from '../lib/printSpecs'
-import type { Garment } from '../lib/shirt'
+import type { Garment, ShirtPhoto } from '../lib/shirt'
 import { ctx2d, Layer, makeCanvas, makeLayer, newId, readPixels } from './doc'
 import { DocState, History } from './history'
 import {
@@ -31,6 +31,8 @@ export interface PreviewSettings {
   shirtCollection?: string
   /** What the shirt backgrounds draw; picking a color group sets it. A t-shirt when missing. */
   garment?: Garment
+  /** The blank's own realistic photo; picking a color group sets it. The studio tee when missing. */
+  photo?: ShirtPhoto
   /** Behind everything */
   stageColor: string
   /** 'fit' fills the chest print area; 'actual' sizes the print from the document's DPI */

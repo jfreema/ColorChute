@@ -365,7 +365,7 @@ function PreviewPanel() {
         Preview
         <span className="sub">
           {p.mode === 'square' ? 'Square'
-            : p.mode === 'realistic' && studioFor(p.garment) ? 'Realistic shirt' : GARMENT_LABEL[p.garment ?? 'tee']}
+            : p.mode === 'realistic' && studioFor(p.garment, p.photo) ? 'Realistic shirt' : GARMENT_LABEL[p.garment ?? 'tee']}
         </span>
       </div>
       <div className="card">
@@ -391,6 +391,7 @@ function PreviewPanel() {
                 <select className="field small" value={collection.id} title={collection.shirt} aria-label="Shirt colors from"
                   onChange={(e) => editor.setPreview({
                     shirtCollection: e.target.value, garment: shirtCollection(e.target.value).garment ?? 'tee',
+                    photo: shirtCollection(e.target.value).photo,
                   })}>
                   {shirtCollectionGroups().map((g) => {
                     const options = g.collections.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)

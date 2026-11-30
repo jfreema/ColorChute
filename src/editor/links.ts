@@ -1,5 +1,5 @@
 import { normalizeHex } from '../lib/color'
-import { GARMENTS, type Garment } from '../lib/shirt'
+import { GARMENTS, SHIRT_PHOTOS, type Garment, type ShirtPhoto } from '../lib/shirt'
 import type { Rect } from './pixels'
 import type { PreviewMode, PreviewSettings } from './store'
 
@@ -49,6 +49,9 @@ export function parseLink(href: string): DesignLink | null {
   // A shirt link always says what it was on, so a hoodie someone has open doesn't stay on a t-shirt link
   const garment = q.get('garment') as Garment | null
   if (link.preview.mode && link.preview.mode !== 'square') link.preview.garment = garment && GARMENTS.includes(garment) ? garment : 'tee'
+  // and on which blank's photo, so a link from the studio tee doesn't open on someone's TT11 photo
+  const photo = q.get('photo') as ShirtPhoto | null
+  if (link.preview.mode && link.preview.mode !== 'square') link.preview.photo = photo && SHIRT_PHOTOS.includes(photo) ? photo : undefined
   const square = q.get('square') === 'clear' ? 'transparent' : color('square')
   if (square) link.preview.boardColor = square
   const behind = color('behind')
@@ -75,6 +78,7 @@ export function buildLink(origin: string, kind: 's' | 'p', id: string, opts: {
   else {
     q.push(['shirt', hex(p.shirtColor)])
     if (p.garment && p.garment !== 'tee') q.push(['garment', p.garment])
+    if (p.photo) q.push(['photo', p.photo])
     if (p.sizeMode === 'fit') q.push(['print', 'fill'])
   }
   q.push(['behind', hex(p.stageColor)])

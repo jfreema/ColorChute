@@ -83,6 +83,11 @@ Fake values are fine: insert a user and a session (`token_hash` is the SHA-256 h
   `garment=`. Each garment has its own print top (`printTop`), 3 in below its neckline, at the same inch scale. Only
   the tee has a realistic studio photo (`studioFor`); the others show their drawing under Realistic until they get
   photo layers like `public/shirt`.
+- **A blank can bring its own realistic photo** (Jared, 2026-11-30). A `ShirtCollection` with a `photo` (`'tt11'`
+  for the Team 365 TT11) shows that blank's photo under Realistic instead of the studio tee: the same three layers
+  (backdrop, shade, light) in `public/shirt/<photo>/`, recolored to any shirt color. `preview.photo` keeps it and
+  share links send `photo=`. Place a new photo at the drawing's inch scale using the collar width and shoulder to hem
+  length, not the chest you can see: on a model the arms hide the shirt's sides.
 - **A saved mockup is the stage as it is** (Jared, 2026-11-15). Save image on the stage (shirt backgrounds only) and
   the Export dialog's Mockup button both call `saveMockup` in `exporting.ts`: the whole document placed and sized as
   the stage has it, on the preview's shirt color, with hidden inks left out, never the export's background color.

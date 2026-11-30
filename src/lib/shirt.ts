@@ -112,6 +112,15 @@ export function basicShirt(color: string, camo?: string, garment: Garment = 'tee
   )
 }
 
+/** A realistic background: a photo split into layers that recolor the shirt to any color */
+export interface Studio {
+  /** Where the photo sits, in shirt units */
+  rect: { x: number; y: number; w: number; h: number }
+  backdrop: string
+  shade: string
+  light: string
+}
+
 /**
  * The realistic shirt: a studio photo of a blank crew-neck tee on a gray backdrop, made from Jared's reference mockup
  * with the print and neck label taken out. It comes as three images in public/shirt, all the same frame:
@@ -120,15 +129,46 @@ export function basicShirt(color: string, camo?: string, garment: Garment = 'tee
  * - light.webp, the sheen on the folds (screen), which dark shirts need to show any folds at all
  * The shirt itself is the chosen color, cut out with shade.webp's alpha. `rect` places the frame in shirt units.
  */
-export const STUDIO = {
+export const STUDIO: Studio = {
   rect: { x: -124.3, y: 9.3, w: 1249.8, h: 1132.5 },
   backdrop: `${import.meta.env.BASE_URL}shirt/studio.jpg`,
   shade: `${import.meta.env.BASE_URL}shirt/shade.webp`,
   light: `${import.meta.env.BASE_URL}shirt/light.webp`,
 }
 
-/** The realistic photo for a garment; only the tee has one so far, and the others show their drawing instead */
-export const studioFor = (garment: Garment = 'tee') => (garment === 'tee' ? STUDIO : null)
+/**
+ * Shirt color groups whose blank has its own photo (`ShirtCollection.photo`), shown under Realistic instead of the
+ * studio tee. Same three layers, same rules.
+ */
+export type ShirtPhoto = 'tt11'
+export const SHIRT_PHOTOS: ShirtPhoto[] = ['tt11']
+
+/*
+ * Team 365 TT11, from Ninja POD's product photos (1000 px square, a model wearing it). The supplier's color photos are
+ * one shot recolored, so the green ones gave the outline and Sport Graphite the folds. It is at the drawing's scale,
+ * 30 photo px to the inch: the collar is 220 px across and the shirt 880 px from shoulder to hem, which matches the
+ * drawing's tee (an adult M, 29 in long) and the studio tee's art-to-collar size. The model's arms hide the sides of
+ * the shirt, so 11 in art covers more of the chest you can see than on the other tees; measuring that narrower chest
+ * as 16 in made the art look too small. The collar's front edge (y 97 px, x 496.5) sits on the neckline.
+ */
+const TT11_PX = UNITS_PER_INCH / 30
+const PHOTO_STUDIOS: Record<ShirtPhoto, Studio> = {
+  tt11: {
+    rect: { x: PRINT_CENTER_X - 496.5 * TT11_PX, y: NECK_BOTTOM.tee - 97 * TT11_PX, w: 1000 * TT11_PX, h: 1000 * TT11_PX },
+    backdrop: `${import.meta.env.BASE_URL}shirt/tt11/studio.jpg`,
+    shade: `${import.meta.env.BASE_URL}shirt/tt11/shade.webp`,
+    light: `${import.meta.env.BASE_URL}shirt/tt11/light.webp`,
+  },
+}
+
+/**
+ * The realistic photo for a garment: the blank's own photo when its color group has one, otherwise the studio tee.
+ * Only tees have photos so far; the others show their drawing instead.
+ */
+export function studioFor(garment: Garment = 'tee', photo?: ShirtPhoto): Studio | null {
+  if (garment !== 'tee') return null
+  return (photo && PHOTO_STUDIOS[photo]) || STUDIO
+}
 
 /** How strongly the sheen shows: a little on light shirts, a lot on dark ones */
 export function studioLightOpacity(hex: string): number {

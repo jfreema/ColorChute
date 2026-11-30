@@ -40,6 +40,18 @@ describe('design links', () => {
     expect(parseLink('https://x.y/s/tok?bg=square&garment=crew')!.preview.garment).toBeUndefined()
   })
 
+  it("sends a blank's own photo, and clears it for a shirt link without one", () => {
+    const href = buildLink('https://x.y', 's', 'tok', { preview: { ...preview, garment: 'tee', photo: 'tt11' } })
+    expect(href).toBe('https://x.y/s/tok?bg=realistic&shirt=0a2041&photo=tt11&behind=dce6ff')
+    expect(parseLink(href)!.preview.photo).toBe('tt11')
+    const plain = parseLink('https://x.y/s/tok?bg=realistic&shirt=0a2041')!.preview
+    // present but empty, so applying the link clears the photo someone had open
+    expect('photo' in plain).toBe(true)
+    expect(plain.photo).toBeUndefined()
+    expect(parseLink('https://x.y/s/tok?bg=realistic&photo=nope')!.preview.photo).toBeUndefined()
+    expect(buildLink('https://x.y', 's', 'tok', { preview: { ...preview, mode: 'square', photo: 'tt11' } })).not.toContain('photo')
+  })
+
   it('ignores addresses that are not links and settings that are bad', () => {
     expect(parseLink('https://x.y/')).toBeNull()
     expect(parseLink('https://x.y/s/')).toBeNull()

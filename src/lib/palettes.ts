@@ -1,6 +1,6 @@
 import { camoTileUrl } from './camo'
 import { deltaE } from './color'
-import type { Garment } from './shirt'
+import type { Garment, ShirtPhoto } from './shirt'
 
 export interface Swatch {
   name: string
@@ -345,6 +345,8 @@ export interface ShirtCollection {
   family?: string
   /** What the mockup draws for this blank; a t-shirt when missing */
   garment?: Garment
+  /** The blank's own photo for the realistic background, when it has one; otherwise the studio tee */
+  photo?: ShirtPhoto
   colors: Swatch[]
 }
 
@@ -660,6 +662,47 @@ const GILDAN_G200_CATALOG_ONLY: Swatch[] = [
   { name: 'PFD White', hex: '#F2F1EC' },
 ]
 
+/**
+ * Team 365 TT11 Zone Performance Tee colors Ninja POD sells in both adult TT11 and youth TT11Y (Nov 30, 2026). Unlike
+ * the groups above, these hexes are Ninja's own swatch values from its custom-order site
+ * (design.ninjaprintondemand.com/catalog/team-365/mens-zone-performance-t-shirt), which match the Pantone colors the
+ * shirts are dyed to. Ninja's photos disagree with them in places (the adult Sport Dark Green photo is a pale sage,
+ * the youth one dark green). Acid Green is the exception: its swatch is a dull olive, nothing like the neon in the
+ * photos, so its hex is read from Ninja's photo. Melon and Olive are on the custom-order site only, not the POD store.
+ */
+const TEAM365_TT11_SHARED: Swatch[] = [
+  { name: 'White', hex: '#FFFFFF' },
+  { name: 'Sport Silver', hex: '#C7C9C7' },
+  { name: 'Sport Graphite', hex: '#75787B' },
+  { name: 'Black', hex: '#27251F' },
+  { name: 'Sport Scarlet Red', hex: '#9D2235' },
+  { name: 'Sport Red', hex: '#BA0C2F' },
+  { name: 'Sport Dark Maroon', hex: '#572932' },
+  { name: 'Sport Maroon', hex: '#6F263D' },
+  { name: 'Sport Charity Pink', hex: '#C6579A' },
+  { name: 'Sport Purple', hex: '#582C83' },
+  { name: 'Sport Royal', hex: '#003087' },
+  { name: 'Sport Dark Navy', hex: '#0C2340' },
+  { name: 'Sport Light Blue', hex: '#8BB8E8' },
+  { name: 'Electric Blue', hex: '#0090DA' },
+  { name: 'Sport Kelly', hex: '#007A53' },
+  { name: 'Sport Forest', hex: '#115740' },
+  { name: 'Sport Dark Green', hex: '#2C5234' },
+  { name: 'Acid Green', hex: '#8EC101' },
+  { name: 'Safety Yellow', hex: '#E3E829' },
+  { name: 'Sport Vegas Gold', hex: '#DDCBA4' },
+  { name: 'Sport Athletic Gold', hex: '#FFB500' },
+  { name: 'Desert Khaki', hex: '#A09074' },
+  { name: 'Sport Burnt Orange', hex: '#A1561C' },
+  { name: 'Sport Dark Brown', hex: '#4E3629' },
+  { name: 'Sport Orange', hex: '#FA4616' },
+]
+
+/** Team 365 TT11 colors Ninja POD sells only in adult */
+const TEAM365_TT11_ADULT_ONLY: Swatch[] = [
+  { name: 'Coyote Brown', hex: '#816849' },
+]
+
 /** Gildan DryBlend G125 hoodie, as Ninja POD sells it. Hexes read from the photos on its Ninja page (Nov 2026). */
 const GILDAN_G125: Swatch[] = [
   { name: 'White', hex: '#F3F3F5' },
@@ -803,6 +846,7 @@ const GILDAN_5000: Swatch[] = [
 
 const A4 = 'A4 moisture wicking'
 const ST350 = 'Sport-Tek ST350 PosiCharge (Ninja POD)'
+const TT11 = 'Team 365 TT11 Zone Performance (Ninja POD)'
 const JERZEES = 'Jerzees Dri-Power 29M and 29B (Ninja POD)'
 const GILDAN_UC = 'Gildan Ultra Cotton G200 and G200B (Ninja POD)'
 const SWEATSHIRTS = 'Gildan sweatshirts (Ninja POD)'
@@ -826,6 +870,10 @@ export const SHIRT_COLLECTIONS: ShirtCollection[] = [
     shirt: 'Sport-Tek ST420 adult and YST420 youth Posi-UV Pro Tee, from Ninja POD (both come in the same colors)' },
   { id: 'st460', name: 'Sport-Tek Digi Camo', colors: SPORTTEK_ST460,
     shirt: 'Sport-Tek ST460 adult and YST460 youth Digi Camo Tee, from Ninja POD (both come in the same colors)' },
+  { id: 'tt11', name: 'Team 365 TT11', family: TT11, photo: 'tt11', colors: TEAM365_TT11_SHARED,
+    shirt: 'Team 365 TT11 adult and TT11Y youth Zone Performance Tee: the colors Ninja POD sells in both' },
+  { id: 'tt11-adult-only', name: 'TT11 Adult only', family: TT11, photo: 'tt11', colors: TEAM365_TT11_ADULT_ONLY,
+    shirt: 'Team 365 TT11 Zone Performance Tee: colors Ninja POD sells only in adult' },
   { id: 'jerzees', name: 'Jerzees Dri-Power', family: JERZEES, colors: JERZEES_29_SHARED,
     shirt: 'Jerzees Dri-Power 29M adult and 29B youth Active Tee: the colors Ninja POD sells in both' },
   { id: 'jerzees-adult-only', name: 'Jerzees Adult only', family: JERZEES, colors: JERZEES_29_ADULT_ONLY,

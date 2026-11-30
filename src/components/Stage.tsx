@@ -80,7 +80,7 @@ export function Stage({ onDropFiles, focus, onToggleFocus, onSaveMockup }: {
 
   const garment = preview.garment ?? 'tee'
   // The realistic background is a studio photo, which only some garments have; the rest show their drawing
-  const photo = preview.mode === 'realistic' ? studioFor(garment) : null
+  const photo = preview.mode === 'realistic' ? studioFor(garment, preview.photo) : null
   const scene = useMemo(() => {
     if (preview.mode === 'square') {
       const side = Math.max(width, height) * 1.12
@@ -122,7 +122,7 @@ export function Stage({ onDropFiles, focus, onToggleFocus, onSaveMockup }: {
   }, [])
 
   // Refit when the document or background changes shape
-  useEffect(fitAll, [width, height, preview.mode, preview.sizeMode, garment, size.w > 0 && size.h > 0]) // eslint-disable-line
+  useEffect(fitAll, [width, height, preview.mode, preview.sizeMode, garment, preview.photo, size.w > 0 && size.h > 0]) // eslint-disable-line
 
   // A design link's view: fill the stage with what its sender saw. (After the refit above, which a link's new
   // background can set off in the same render.)

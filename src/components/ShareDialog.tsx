@@ -64,7 +64,7 @@ export function ShareDialog({ onClose }: { onClose: () => void }) {
   const shirt = shirtColorName(preview.shirtColor, preview.shirtCollection)
   const look = preview.mode === 'square'
     ? `${BACKGROUNDS.square} background`
-    : `${preview.mode === 'realistic' && studioFor(preview.garment) ? BACKGROUNDS.realistic
+    : `${preview.mode === 'realistic' && studioFor(preview.garment, preview.photo) ? BACKGROUNDS.realistic
       : GARMENT_LABEL[preview.garment ?? 'tee']}, ${shirt?.name ?? preview.shirtColor.toUpperCase()}`
 
   if (!designId) {
