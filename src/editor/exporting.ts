@@ -134,7 +134,7 @@ export async function renderMockup(
 ): Promise<HTMLCanvasElement> {
   const k = 1.6
   const garment = preview.garment ?? 'tee'
-  // Only garments with a studio photo have a realistic mockup; the others use their drawing
+  // Realistic is the garment's studio photo; the others use its drawing
   const studio = preview.mode === 'realistic' ? studioFor(garment, preview.photo) : null
   // The picture's frame in shirt units: the studio photo, or the drawn shirt's box
   const f = studio ? studio.rect : { x: 0, y: 0, w: SHIRT_W, h: SHIRT_H }

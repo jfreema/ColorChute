@@ -80,9 +80,10 @@ Fake values are fine: insert a user and a session (`token_hash` is the SHA-256 h
 - **Hoodies and crewnecks come from the shirt color group** (Jared, 2026-11-17). A `ShirtCollection` with a
   `garment` (`'hoodie'` for the Gildan G125, `'crew'` for the G180) switches the preview to that drawing
   (`basicShirt(color, camo, garment)` in `src/lib/shirt.ts`); `preview.garment` keeps it and share links send
-  `garment=`. Each garment has its own print top (`printTop`), 3 in below its neckline, at the same inch scale. Only
-  the tee has a realistic studio photo (`studioFor`); the others show their drawing under Realistic until they get
-  photo layers like `public/shirt`.
+  `garment=`. Each garment has its own print top (`printTop`), 3 in below its neckline, at the same inch scale. Each
+  garment has its own realistic photo (`studioFor`): the hoodie and crew (Jared, 2026-12-04) are ghost-mannequin
+  photos like his Battle Shop's, in `public/shirt/hoodie` and `public/shirt/crew`, made from the shop's own Ninja POD
+  mockups with the print painted out. The G125 and G185 hoodies share one photo.
 - **A blank can bring its own realistic photo** (Jared, 2026-11-30). A `ShirtCollection` with a `photo` (`'tt11'`
   for the Team 365 TT11) shows that blank's photo under Realistic instead of the studio tee: the same three layers
   (backdrop, shade, light) in `public/shirt/<photo>/`, recolored to any shirt color. `preview.photo` keeps it and

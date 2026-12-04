@@ -161,14 +161,40 @@ const PHOTO_STUDIOS: Record<ShirtPhoto, Studio> = {
   },
 }
 
-/**
- * The realistic photo for a garment: the blank's own photo when its color group has one, otherwise the studio tee.
- * Only tees have photos so far; the others show their drawing instead.
+/*
+ * The sweatshirts, from the Ninja POD mockups on Jared's Battle Shop (shop.getbattleplan.app): Gildan Heavy Blend
+ * G185 hoodie and G180 crewneck on a ghost mannequin, the same way the shop's pictures show them. Ninja's mockups of
+ * one blank are mostly a single photo recolored, so a light one gave the shade (the white hoodie; the sapphire crew,
+ * since the white crew is a different shot) and a dark one the sheen (charcoal hoodie, black crew). The prints and neck
+ * labels are painted out, and the backdrop is a made-up gray studio sweep like the shop's. Both are at the drawing's
+ * scale, 30 photo px to the inch, from the crew's 27 in shoulder to hem (adult M) in a photo shot at the same size as
+ * the hoodie's. `neck` is where the neckline ends at the center front
+ * in photo px (the crew's rib collar, the hoodie's V where the hood crosses), which sits on the drawing's neckline.
+ * The DryBlend G125 hoodie uses the Heavy Blend photo too; they look the same from the front.
  */
-export function studioFor(garment: Garment = 'tee', photo?: ShirtPhoto): Studio | null {
-  if (garment !== 'tee') return null
-  return (photo && PHOTO_STUDIOS[photo]) || STUDIO
+const SWEAT_PX = UNITS_PER_INCH / 30
+function sweatshirt(garment: 'hoodie' | 'crew', w: number, h: number, neck: { x: number; y: number }): Studio {
+  return {
+    rect: { x: PRINT_CENTER_X - neck.x * SWEAT_PX, y: NECK_BOTTOM[garment] - neck.y * SWEAT_PX, w: w * SWEAT_PX, h: h * SWEAT_PX },
+    backdrop: `${import.meta.env.BASE_URL}shirt/${garment}/studio.jpg`,
+    shade: `${import.meta.env.BASE_URL}shirt/${garment}/shade.webp`,
+    light: `${import.meta.env.BASE_URL}shirt/${garment}/light.webp`,
+  }
 }
+const GARMENT_STUDIOS: Record<Garment, Studio> = {
+  tee: STUDIO,
+  hoodie: sweatshirt('hoodie', 815, 1018, { x: 407.4, y: 178.3 }),
+  crew: sweatshirt('crew', 797, 942, { x: 398.6, y: 138.5 }),
+}
+
+/** The realistic photo for a garment: the blank's own photo when its color group has one, otherwise the garment's */
+export function studioFor(garment: Garment = 'tee', photo?: ShirtPhoto): Studio {
+  return (garment === 'tee' && photo && PHOTO_STUDIOS[photo]) || GARMENT_STUDIOS[garment]
+}
+
+/** What the preview calls the realistic background */
+export const realisticLabel = (garment: Garment = 'tee') =>
+  garment === 'tee' ? 'Realistic shirt' : `Realistic ${GARMENT_LABEL[garment].toLowerCase()}`
 
 /** How strongly the sheen shows: a little on light shirts, a lot on dark ones */
 export function studioLightOpacity(hex: string): number {

@@ -9,7 +9,7 @@ import {
   shirtCollection, shirtCollectionGroups, shirtColorName, shirtSwatchBackground, withCustomColors,
 } from '../lib/palettes'
 import { EPIC } from '../lib/printSpecs'
-import { GARMENT_LABEL, studioFor } from '../lib/shirt'
+import { GARMENT_LABEL, realisticLabel } from '../lib/shirt'
 import { ColorInput } from './ColorInput'
 import { ArrowDown, ArrowUp, Copy, Eye, EyeOff, ImagePlus, Merge, Plus, Trash2 } from './icons'
 
@@ -365,7 +365,7 @@ function PreviewPanel() {
         Preview
         <span className="sub">
           {p.mode === 'square' ? 'Square'
-            : p.mode === 'realistic' && studioFor(p.garment, p.photo) ? 'Realistic shirt' : GARMENT_LABEL[p.garment ?? 'tee']}
+            : p.mode === 'realistic' ? realisticLabel(p.garment) : GARMENT_LABEL[p.garment ?? 'tee']}
         </span>
       </div>
       <div className="card">

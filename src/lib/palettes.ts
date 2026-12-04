@@ -719,6 +719,60 @@ const GILDAN_G125: Swatch[] = [
   { name: 'Safety Orange', hex: '#FE8002' },
 ]
 
+/**
+ * Gildan Heavy Blend G185 hoodie colors Ninja POD sells in both adult G185 and youth G185B (Dec 2026). The same dyes as
+ * the G180 crew, so the hexes are the G180's; the six colors the crew doesn't come in are read from the G185's photos.
+ */
+const GILDAN_G185_SHARED: Swatch[] = [
+  { name: 'White', hex: '#F7F7F7' },
+  { name: 'Sport Grey', hex: '#B7B7B7' },
+  { name: 'Graphite Heather', hex: '#787878' },
+  { name: 'Dark Heather', hex: '#474C52' },
+  { name: 'Charcoal', hex: '#494947' },
+  { name: 'Black', hex: '#212121' },
+  { name: 'Red', hex: '#BB182B' },
+  { name: 'Cardinal Red', hex: '#7E1029' },
+  { name: 'Maroon', hex: '#4D0626' },
+  { name: 'Heliconia', hex: '#E84682' },
+  { name: 'Light Pink', hex: '#FBD5EA' },
+  { name: 'Purple', hex: '#3D1F5D' },
+  { name: 'Carolina Blue', hex: '#6D9DCE' },
+  { name: 'Royal', hex: '#0E5CB1' },
+  { name: 'Navy', hex: '#23283C' },
+  { name: 'Irish Green', hex: '#039451' },
+  { name: 'Forest Green', hex: '#1E2E2B' },
+  { name: 'Gold', hex: '#FDC407' },
+  { name: 'Orange', hex: '#DC5A1C' },
+]
+
+/** Gildan Heavy Blend G185 hoodie colors Ninja POD sells only in adult */
+const GILDAN_G185_ADULT_ONLY: Swatch[] = [
+  { name: 'Ash', hex: '#EAEAEA' },
+  { name: 'Cherry Red', hex: '#A20B2E' },
+  { name: 'Heather Sport Scarlet Red', hex: '#C16670' },
+  { name: 'Antique Cherry Red', hex: '#7F232E' },
+  { name: 'Garnet', hex: '#611320' },
+  { name: 'Heather Sport Dark Maroon', hex: '#7D6166' },
+  { name: 'Safety Pink', hex: '#FD689D' },
+  { name: 'Azalea', hex: '#F883B4' },
+  { name: 'Orchid', hex: '#E6CCEF' },
+  { name: 'Violet', hex: '#A094D2' },
+  { name: 'Light Blue', hex: '#C1DDFC' },
+  { name: 'Sapphire', hex: '#0383C4' },
+  { name: 'Antique Sapphire', hex: '#0A6C90' },
+  { name: 'Heather Sport Royal', hex: '#4660B3' },
+  { name: 'Indigo Blue', hex: '#4C5C73' },
+  { name: 'Heather Sport Dark Navy', hex: '#4D536D' },
+  { name: 'Mint Green', hex: '#D1F6C3' },
+  { name: 'Heather Sport Dark Green', hex: '#5D726B' },
+  { name: 'Military Green', hex: '#4E5746' },
+  { name: 'Safety Green', hex: '#E6F807' },
+  { name: 'Old Gold', hex: '#DFB176' },
+  { name: 'Safety Orange', hex: '#FD7E08' },
+  { name: 'Sand', hex: '#E2D5C5' },
+  { name: 'Dark Chocolate', hex: '#2A2017' },
+]
+
 /** Gildan Heavy Blend G180 crewneck sweatshirt, as Ninja POD sells it. Hexes read from its Ninja photos (Nov 2026). */
 const GILDAN_G180: Swatch[] = [
   { name: 'White', hex: '#F7F7F7' },
@@ -891,6 +945,10 @@ export const SHIRT_COLLECTIONS: ShirtCollection[] = [
   { id: 'gildan', name: 'Gildan heavy tee', shirt: 'Gildan 5000 Heavy Cotton Tee', colors: GILDAN_5000 },
   { id: 'g125', name: 'DryBlend Hoodie', family: SWEATSHIRTS, garment: 'hoodie', colors: GILDAN_G125,
     shirt: 'Gildan DryBlend G125 Hoodie, from Ninja POD' },
+  { id: 'g185', name: 'Heavy Blend Hoodie', family: SWEATSHIRTS, garment: 'hoodie', colors: GILDAN_G185_SHARED,
+    shirt: 'Gildan Heavy Blend G185 adult and G185B youth Hoodie: the colors Ninja POD sells in both' },
+  { id: 'g185-adult-only', name: 'G185 Adult only', family: SWEATSHIRTS, garment: 'hoodie',
+    colors: GILDAN_G185_ADULT_ONLY, shirt: 'Gildan Heavy Blend G185 Hoodie: colors Ninja POD sells only in adult' },
   { id: 'g180', name: 'Heavy Blend Crew', family: SWEATSHIRTS, garment: 'crew', colors: GILDAN_G180,
     shirt: 'Gildan Heavy Blend G180 Crewneck Sweatshirt, from Ninja POD' },
   { id: 'basic', name: 'Basic', shirt: 'Common shirt colors', colors: SHIRT_COLORS },

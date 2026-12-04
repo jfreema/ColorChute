@@ -79,7 +79,7 @@ export function Stage({ onDropFiles, focus, onToggleFocus, onSaveMockup }: {
   // MARK: Scene layout, in document pixels
 
   const garment = preview.garment ?? 'tee'
-  // The realistic background is a studio photo, which only some garments have; the rest show their drawing
+  // The realistic background is a studio photo of the garment
   const photo = preview.mode === 'realistic' ? studioFor(garment, preview.photo) : null
   const scene = useMemo(() => {
     if (preview.mode === 'square') {
@@ -515,8 +515,7 @@ export function Stage({ onDropFiles, focus, onToggleFocus, onSaveMockup }: {
           ] as const).map(([m, label, icon]) => (
             <button key={m} className={preview.mode === m ? 'active' : ''} role="radio" aria-checked={preview.mode === m}
               onClick={() => editor.setPreview({ mode: m })}
-              title={`${label} background (${m === 'square' ? 1 : m === 'shirt' ? 2 : 3})` +
-                (m === 'realistic' && !studioFor(garment) ? `. ${GARMENT_LABEL[garment]}s show their drawing for now` : '')}>
+              title={`${label} background (${m === 'square' ? 1 : m === 'shirt' ? 2 : 3})`}>
               {icon} <span className="lbl">{label}</span>
             </button>
           ))}
