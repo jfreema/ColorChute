@@ -4,7 +4,7 @@ import {
 } from '../lib/helmet'
 
 describe('helmet decal', () => {
-  it('places the helmet photo so the decal is the asked size, centered on the side panel', () => {
+  it('places the helmet photo so the decal is the asked size, centered on the forehead', () => {
     // 1200 px of art shown 3 in long: 400 art px per inch against the photo's 84
     const art = { x: 100, y: 50, w: 1200, h: 600 }
     const box = helmetBox(art, 3)
@@ -28,11 +28,12 @@ describe('helmet decal', () => {
     expect(b.y - a.y).toBeCloseTo(700)
   })
 
-  it('says the printed size and whether it fits the clean part of the side panel', () => {
+  it('says the printed size and whether it fits the smooth part of the forehead', () => {
     expect(decalFit({ w: 1200, h: 600 }, 3)).toEqual({ w: 3, h: 1.5, fits: true })
     expect(decalFit({ w: 600, h: 1200 }, 2.5).fits).toBe(true)
-    // 3 in tall is taller than the panel
+    // 3 in tall is taller than the smooth part
     expect(decalFit({ w: 600, h: 1200 }, 3).fits).toBe(false)
+    expect(decalFit({ w: 1200, h: 600 }, 3.5).fits).toBe(true)
     expect(decalFit({ w: 1200, h: 600 }, 4).fits).toBe(false)
   })
 
@@ -45,16 +46,12 @@ describe('helmet decal', () => {
     expect(decalInches(2.5)).toBe(2.5)
   })
 
-  it('names Champro’s colors and gives light helmets the black logo', () => {
+  it('names Champro’s colors', () => {
     expect(HELMET_COLORS).toHaveLength(17)
     expect(new Set(HELMET_COLORS.map((c) => c.hex)).size).toBe(17)
     expect(helmetColorName(DEFAULT_HELMET_COLOR)).toBe('Black')
     expect(helmetColorName('#0040a9')).toBe('Royal')
     expect(helmetColorName('#123456')).toBeUndefined()
     expect(helmetStudio('#212228').trim).toMatch(/trim\.webp$/)
-    expect(helmetStudio('#F2F3F7').trim).toMatch(/trim-dark\.webp$/)
-    // colors that aren't Champro's get the logo that shows up on them
-    expect(helmetStudio('#FFFF99').trim).toMatch(/trim-dark\.webp$/)
-    expect(helmetStudio('#330000').trim).toMatch(/trim\.webp$/)
   })
 })

@@ -431,11 +431,11 @@ function DecalRows() {
           </div>
           <div className="hint" style={{ marginTop: 6 }}>
             {fit
-              ? `${inches(fit.w)} × ${inches(fit.h)} in on the helmet's side.`
+              ? `${inches(fit.w)} × ${inches(fit.h)} in on the helmet's front.`
               : 'Inches on the art\'s longest side.'}
             {fit && !fit.fits && (
-              <b> Bigger than the smooth part of the side, about {HELMET.panel.w} × {HELMET.panel.h} in, so it runs onto the
-                vents or ridges.</b>
+              <b> Bigger than the smooth part of the forehead, about {HELMET.panel.w} × {HELMET.panel.h} in, so it wraps
+                over the crown or onto the brim.</b>
             )}
           </div>
         </div>

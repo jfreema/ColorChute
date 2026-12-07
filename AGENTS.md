@@ -96,10 +96,10 @@ Fake values are fine: insert a user and a session (`token_hash` is the SHA-256 h
 - **Helmet decal mode is a fourth background** (Jared, 2026-12-07), for sticker designs. `preview.mode === 'decal'`
   shows the art on the plain helmet color (no square, the color fills the stage), and `preview.helmet` puts it on a
   photo of a Champro HXE batting helmet instead (`src/lib/helmet.ts`: the 17 HXE Matte colors, the photo's layers in
-  `public/helmet/hxe/`, built from one of Champro's product photos by `helmet-mockup-build.py` in the project's
-  files). The helmet is placed around the art's bounding box, not the canvas, so empty canvas doesn't change the
-  size: the art's longest side shows `preview.decalInches` long on the side panel, at the photo's estimated 84 px
-  per inch. Shirt settings are untouched by it, and `shirtMode` remembers which shirt background to go back to.
+  `public/helmet/hxe/`, built from Champro's front product photos by `helmet-mockup-build.py` in the project's
+  files). The decal goes on the front forehead (Jared, 2026-12-07), so the photo is the straight-on front view. The
+  helmet is placed around the art's bounding box, not the canvas, so empty canvas doesn't change the size: the art's
+  longest side shows `preview.decalInches` long on the forehead, at the photo's estimated 104 px per inch. Shirt settings are untouched by it, and `shirtMode` remembers which shirt background to go back to.
   An option saved in decal mode stores `helmetColor` instead of `shirtColor`; opening a design switches to decal mode
   or back to the shirt by that (`load()` in `designs.ts`), switching options within a design doesn't. The decal
   export target keeps every pixel and writes the DPI that prints it at `decalInches`; it has no ink limit and no Epic

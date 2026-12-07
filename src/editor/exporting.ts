@@ -190,7 +190,7 @@ export async function renderMockup(
 
 /**
  * Helmet decal mode's picture, as the stage shows it: the art on the helmet photo, its longest side the picked size
- * and its middle on the side panel, or on the plain helmet color when the helmet isn't showing.
+ * and its middle on the forehead, or on the plain helmet color when the helmet isn't showing.
  */
 async function renderDecalMockup(art: HTMLCanvasElement, preview: PreviewSettings): Promise<HTMLCanvasElement> {
   const color = preview.helmetColor

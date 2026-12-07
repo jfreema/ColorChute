@@ -121,7 +121,7 @@ export function Stage({ onDropFiles, focus, onToggleFocus, onSaveMockup }: {
       return { bounds: board, board: decal ? null : board, shirt: null, studio: null }
     }
     if (helmetOn) {
-      // The art's longest side is the picked decal size, its middle on the helmet's side panel
+      // The art's longest side is the picked decal size, its middle on the helmet's forehead
       const studio = helmetBox(artBox ?? { x: 0, y: 0, w: width, h: height }, preview.decalInches)
       return { bounds: studio, board: null, shirt: null, studio }
     }
