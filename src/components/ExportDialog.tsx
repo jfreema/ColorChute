@@ -1,20 +1,24 @@
 import { useEffect, useMemo, useState } from 'react'
 import { worst } from '../editor/checks'
 import { allOptions, getDesigns, renderOption, useDesigns } from '../editor/designs'
-import { buildExport, download, encodePng, epicPackage, ExportResult, renderMockup, saveMockup } from '../editor/exporting'
+import { buildExport, download, encodePng, epicPackage, ExportResult, onShirt, renderMockup, saveMockup } from '../editor/exporting'
 import { editor, useEditor } from '../editor/store'
 import { orderNote } from '../editor/checks'
+import { DECAL_SIZES, decalInches, helmetColorName } from '../lib/helmet'
 import { DEFAULT_EXPORT, ExportSettings, ExportTarget, slug, TARGETS } from '../lib/printSpecs'
 import { makeZip } from '../lib/zip'
 import { ColorInput } from './ColorInput'
 import { Dialog } from './Dialog'
+import { HelmetIcon } from './HelmetIcon'
 import { CircleCheck, Clipboard, Download, OctagonX, Package, Shirt, TriangleAlert } from './icons'
 
 const KEY = 'colorchute.export.v1'
 
+/** The export settings last used for shirts and logos. A helmet decal export is never the remembered target. */
 function loadSettings(): ExportSettings {
   try {
-    return { ...DEFAULT_EXPORT, ...JSON.parse(localStorage.getItem(KEY) ?? '{}') }
+    const saved = { ...DEFAULT_EXPORT, ...JSON.parse(localStorage.getItem(KEY) ?? '{}') }
+    return saved.target === 'decal' ? { ...saved, target: DEFAULT_EXPORT.target } : saved
   } catch {
     return DEFAULT_EXPORT
   }
@@ -27,8 +31,11 @@ const ICON = {
 }
 
 export function ExportDialog({ onClose }: { onClose: () => void }) {
-  const [s, setS] = useState<ExportSettings>(loadSettings)
   const preview = useEditor((st) => st.preview)
+  const decalMode = preview.mode === 'decal'
+  // In helmet decal mode the export is a decal; everywhere else it's whatever was used last, as before
+  const [remembered] = useState(() => loadSettings().target)
+  const [s, setS] = useState<ExportSettings>(() => (decalMode ? { ...loadSettings(), target: 'decal' } : loadSettings()))
   const name = useEditor((st) => st.name)
   const dpi = useEditor((st) => st.dpi)
   const version = useEditor((st) => st.pixelsVersion)
@@ -46,7 +53,8 @@ export function ExportDialog({ onClose }: { onClose: () => void }) {
     const next = { ...s, ...p }
     setS(next)
     try {
-      localStorage.setItem(KEY, JSON.stringify(next))
+      // Exporting a decal doesn't change what the next shirt export opens on
+      localStorage.setItem(KEY, JSON.stringify(next.target === 'decal' ? { ...next, target: remembered } : next))
     } catch {
       // Settings just won't stick
     }
@@ -72,7 +80,8 @@ export function ExportDialog({ onClose }: { onClose: () => void }) {
   const status = result ? worst(result.checks) : 'pass'
   const blocked = s.target === 'shirt' && status === 'block'
   const note = useMemo(() => (result ? orderNote(result.canvas.width, result.canvas.height, result.inks) : ''), [result])
-  const previewBg = s.target === 'custom' ? '#FFFFFF' : TARGETS[s.target].previewBg
+  const previewBg = s.target === 'custom' ? '#FFFFFF' : s.target === 'decal' ? preview.helmetColor : TARGETS[s.target].previewBg
+  const inch = (n: number) => `${+n.toFixed(2)}`
 
   const run = async (fn: () => Promise<void>) => {
     setWorking(true)
@@ -116,7 +125,7 @@ export function ExportDialog({ onClose }: { onClose: () => void }) {
           })
         }
         if (s.target === 'shirt' && s.includeMockup) {
-          files.push({ name: `${slug(design, o.name)}-mockup.png`, data: await encodePng(await renderMockup(r.art, preview, r.dpi), null) })
+          files.push({ name: `${slug(design, o.name)}-mockup.png`, data: await encodePng(await renderMockup(r.art, onShirt(preview), r.dpi), null) })
         }
       }
       download(makeZip(files), `${slug(design)}-all-colorways.zip`)
@@ -124,6 +133,7 @@ export function ExportDialog({ onClose }: { onClose: () => void }) {
 
   const targets: { id: ExportTarget; label: string }[] = [
     { id: 'shirt', label: 'Shirt print' },
+    { id: 'decal', label: 'Helmet decal' },
     { id: 'logo', label: 'Primary logo' },
     { id: 'icon', label: 'Square icon' },
     { id: 'custom', label: 'Custom' },
@@ -144,8 +154,9 @@ export function ExportDialog({ onClose }: { onClose: () => void }) {
               <Package size={14} /> All {options.length} options
             </button>
           )}
-          <button className="btn" disabled={working} onClick={downloadMockup} title="The shirt preview as it looks on screen, as a PNG to share">
-            <Shirt size={14} /> Mockup
+          <button className="btn" disabled={working} onClick={downloadMockup}
+            title={`The ${decalMode ? 'decal' : 'shirt'} preview as it looks on screen, as a PNG to share`}>
+            {decalMode ? <HelmetIcon size={14} /> : <Shirt size={14} />} Mockup
           </button>
           {s.target === 'shirt' && (
             <button className="btn" disabled={working || blocked || !result} onClick={downloadPackage}>
@@ -170,6 +181,7 @@ export function ExportDialog({ onClose }: { onClose: () => void }) {
           </div>
           <p style={{ color: '#fff', margin: '8px 2px 0', opacity: 0.9 }}>
             {s.target === 'shirt' && 'Epic Sports upload: transparent PNG trimmed to the art, 300 DPI written in.'}
+            {s.target === 'decal' && 'Sticker printer: PNG trimmed to the art with every pixel kept, tagged to print at the size below.'}
             {s.target === 'logo' && 'OTC Sports team page: 1600 px wide, 40 px clear all round, transparent.'}
             {s.target === 'icon' && '2D Sports and GameChanger: 600 × 600, art centered with 30 px clear.'}
             {s.target === 'custom' && 'Your own size and DPI.'}
@@ -181,7 +193,7 @@ export function ExportDialog({ onClose }: { onClose: () => void }) {
               {(
                 [
                   ['transparent', 'None'],
-                  ['shirt', 'Shirt color'],
+                  ['shirt', decalMode ? 'Helmet color' : 'Shirt color'],
                   ['board', 'Square color'],
                   ['custom', 'Custom'],
                 ] as const
@@ -196,6 +208,32 @@ export function ExportDialog({ onClose }: { onClose: () => void }) {
                 title="Background color" />
             )}
           </div>
+
+          {s.target === 'decal' && (
+            <>
+              <div className="section-label">Decal size</div>
+              <div className="card">
+                <div className="card-row row">
+                  <div className="segmented">
+                    {DECAL_SIZES.map((n) => (
+                      <button key={n} className={preview.decalInches === n ? 'active' : ''}
+                        onClick={() => editor.setPreview({ decalInches: n })}>{n}</button>
+                    ))}
+                  </div>
+                  <input className="field num" type="number" min={0.5} max={12} step={0.25} value={preview.decalInches}
+                    aria-label="Decal size in inches"
+                    onChange={(e) => editor.setPreview({ decalInches: decalInches(+e.target.value) })} />
+                  in on the longest side
+                </div>
+                {result?.dpi && (
+                  <div className="card-row hint">
+                    Prints {inch(result.canvas.width / result.dpi)} × {inch(result.canvas.height / result.dpi)} in.
+                    The helmet preview uses the same size.
+                  </div>
+                )}
+              </div>
+            </>
+          )}
 
           {s.target === 'custom' && (
             <>
@@ -257,7 +295,13 @@ export function ExportDialog({ onClose }: { onClose: () => void }) {
         </div>
 
         <div>
-          <div className="section-label">Preview{s.target !== 'custom' && <span className="hint" style={{ color: '#fff', textTransform: 'none', letterSpacing: 0 }}>on the site's background</span>}</div>
+          <div className="section-label">Preview{s.target !== 'custom' && (
+            <span className="hint" style={{ color: '#fff', textTransform: 'none', letterSpacing: 0 }}>
+              {s.target === 'decal'
+                ? `on the helmet color${helmetColorName(preview.helmetColor) ? `, ${helmetColorName(preview.helmetColor)}` : ''}`
+                : "on the site's background"}
+            </span>
+          )}</div>
           <div className="card" style={{ overflow: 'hidden' }}>
             <div className={`export-preview ${s.background === 'transparent' && s.target === 'custom' ? 'checker' : ''}`}
               style={{ background: s.target === 'shirt' && s.background === 'transparent' ? preview.shirtColor : previewBg }}>

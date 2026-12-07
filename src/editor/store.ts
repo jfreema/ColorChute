@@ -1,5 +1,6 @@
 import { useSyncExternalStore } from 'react'
 import { hexToRgba, normalizeHex, RGBA } from '../lib/color'
+import { DEFAULT_DECAL_INCHES, DEFAULT_HELMET_COLOR } from '../lib/helmet'
 import { DEFAULT_DPI, SHIRT_CANVAS } from '../lib/printSpecs'
 import type { Garment, ShirtPhoto } from '../lib/shirt'
 import { ctx2d, Layer, makeCanvas, makeLayer, newId, readPixels } from './doc'
@@ -10,7 +11,9 @@ import {
 import { combine, cropMask, growMask, invertMask, isEmpty, maskBounds, rectMask, SelectMode, shrinkMask } from './selection'
 
 export type Tool = 'move' | 'select' | 'wand' | 'bucket' | 'picker' | 'pencil' | 'eraser' | 'crop' | 'hand'
-export type PreviewMode = 'square' | 'shirt' | 'realistic'
+/** The background behind the art: the three shirt backgrounds, or helmet decal mode */
+export type PreviewMode = 'square' | 'shirt' | 'realistic' | 'decal'
+export type ShirtMode = Exclude<PreviewMode, 'decal'>
 
 export interface ToolOptions {
   /** 0–100 */
@@ -37,6 +40,14 @@ export interface PreviewSettings {
   stageColor: string
   /** 'fit' fills the chest print area; 'actual' sizes the print from the document's DPI */
   sizeMode: 'fit' | 'actual'
+  /** Helmet decal mode: the helmet's color, which is the whole background until the helmet is shown */
+  helmetColor: string
+  /** Helmet decal mode: show the decal on the helmet photo instead of on the plain color */
+  helmet?: boolean
+  /** Helmet decal mode: how long the art's longest side is on the helmet, in inches */
+  decalInches: number
+  /** The shirt background that was up before helmet decal mode, to go back to */
+  shirtMode?: ShirtMode
 }
 
 export interface EditorState extends DocState {
@@ -117,6 +128,7 @@ export class Editor {
       recent: saved.recent ?? [],
       preview: {
         mode: 'square', boardColor: '#FFFFFF', shirtColor: '#F7F7F5', stageColor: '#DCE6FF', sizeMode: 'actual',
+        helmetColor: DEFAULT_HELMET_COLOR, decalInches: DEFAULT_DECAL_INCHES,
         ...saved.preview,
       },
       cropRect: null,
@@ -215,7 +227,17 @@ export class Editor {
   }
 
   setPreview(p: Partial<PreviewSettings>) {
-    this.set({ preview: { ...this.state.preview, ...p } })
+    const now = this.state.preview
+    // Going into helmet decal mode remembers the shirt background, for coming back
+    const back = p.mode === 'decal' && now.mode !== 'decal' ? { shirtMode: now.mode } : {}
+    this.set({ preview: { ...now, ...back, ...p } })
+  }
+
+  /** Helmet decal mode, or back to the shirt background that was up before it. Nothing changes when it's already so. */
+  setDecalMode(on: boolean) {
+    const { mode, shirtMode } = this.state.preview
+    if (on && mode !== 'decal') this.setPreview({ mode: 'decal' })
+    else if (!on && mode === 'decal') this.setPreview({ mode: shirtMode ?? 'shirt' })
   }
 
   /** Zooms the stage so this part of the scene fills it, as a design link asks */

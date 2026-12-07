@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { designInks } from '../editor/checks'
 import { addCustomColor, removeCustomColor, useCustomColors } from '../editor/customColors'
+import { artBounds } from '../editor/doc'
 import { ColorCount } from '../editor/pixels'
 import { editor, useEditor } from '../editor/store'
 import { isHex, normalizeHex } from '../lib/color'
@@ -8,9 +9,13 @@ import {
   BOARD_COLORS, EPIC_MATCH, epicColorName, InkCollection, inkCollection, inkColorName, nearestEpicColor,
   shirtCollection, shirtCollectionGroups, shirtColorName, shirtSwatchBackground, withCustomColors,
 } from '../lib/palettes'
+import {
+  DECAL_SIZES, decalFit, HELMET, HELMET_COLORS, HELMET_COLORS_FROM, helmetColorName,
+} from '../lib/helmet'
 import { EPIC } from '../lib/printSpecs'
 import { GARMENT_LABEL, realisticLabel } from '../lib/shirt'
 import { ColorInput } from './ColorInput'
+import { HelmetIcon } from './HelmetIcon'
 import { ArrowDown, ArrowUp, Copy, Eye, EyeOff, ImagePlus, Merge, Plus, Trash2 } from './icons'
 
 export function Sidebar({ onPlaceImage, viewOnly }: { onPlaceImage: () => void; viewOnly?: boolean }) {
@@ -52,6 +57,8 @@ function useInkCollection(collections: InkCollection[]) {
 function ColorsPanel() {
   const primary = useEditor((s) => s.primary)
   const recent = useEditor((s) => s.recent)
+  // Epic prints the shirts, not helmet decals, so a decal's colors aren't held to Epic's
+  const decal = useEditor((s) => s.preview.mode === 'decal')
   const [text, setText] = useState(primary)
   const custom = useCustomColors()
   const collections = useMemo(() => withCustomColors(custom), [custom])
@@ -62,7 +69,7 @@ function ColorsPanel() {
   const epicName = epicColorName(primary)
   const title = named
     ? `${named.name}${named.collection !== collection ? ` (${named.collection.name})` : ''}`
-    : collection.id === 'epic' ? 'Custom, not an Epic color' : 'Custom color'
+    : collection.id === 'epic' && !decal ? 'Custom, not an Epic color' : 'Custom color'
   return (
     <>
       <div className="section-label">Fill color</div>
@@ -84,7 +91,7 @@ function ColorsPanel() {
                 onBlur={() => setText(primary)}
               />
               {/* Says whether Epic can print it, unless the name above already does */}
-              {named?.collection.id !== 'epic' && (named || collection.id !== 'epic') && (
+              {!decal && named?.collection.id !== 'epic' && (named || collection.id !== 'epic') && (
                 <span className="hint" title="Epic Sports prints the shirts, so its colors are the safe choice">
                   {epicName ? `Epic: ${epicName}` : 'Not an Epic color'}
                 </span>
@@ -154,6 +161,8 @@ function InksPanel() {
   const version = useEditor((s) => s.pixelsVersion)
   const primary = useEditor((s) => s.primary)
   const hidden = useEditor((s) => s.hiddenInks)
+  // A helmet decal is a full color sticker: no ink limit, and no need to stay on Epic's colors
+  const decal = useEditor((s) => s.preview.mode === 'decal')
   const [inks, setInks] = useState<ColorCount[]>([])
   useEffect(() => {
     const id = setTimeout(() => {
@@ -168,11 +177,17 @@ function InksPanel() {
   return (
     <>
       <div className="section-label">
-        Inks in this design
+        {decal ? 'Colors in this decal' : 'Inks in this design'}
         <span className="grow" />
-        <span className={`pill ${status}`} title={`Epic's spec: ${EPIC.maxInks} flat inks or fewer`}>
-          {inks.length} of {EPIC.maxInks}
-        </span>
+        {decal ? (
+          <span className="pill" title="A decal prints in full color, so there's no limit on colors">
+            {inks.length} {inks.length === 1 ? 'color' : 'colors'}
+          </span>
+        ) : (
+          <span className={`pill ${status}`} title={`Epic's spec: ${EPIC.maxInks} flat inks or fewer`}>
+            {inks.length} of {EPIC.maxInks}
+          </span>
+        )}
       </div>
       <div className="card">
         {inks.length === 0 && <div className="card-row hint">Paint or drop in an image to see its colors here.</div>}
@@ -183,7 +198,8 @@ function InksPanel() {
             <div className={`ink-row ${off ? 'off' : ''}`} key={ink.hex}>
               <button
                 className="icon-btn"
-                title={off ? 'Show this ink again' : 'Hide this ink on screen so the shirt shows through. The art isn\'t changed.'}
+                title={off ? 'Show this ink again'
+                  : `Hide this ink on screen so the ${decal ? 'helmet' : 'shirt'} shows through. The art isn't changed.`}
                 aria-label={off ? `Show ${name}` : `Hide ${name}`}
                 aria-pressed={off}
                 onClick={() => editor.toggleInk(ink.hex)}
@@ -198,7 +214,7 @@ function InksPanel() {
                   {off ? 'Hidden' : `${Math.round(ink.share * 100)}% of the art`}
                   {(() => {
                     const near = nearestEpicColor(ink.hex)
-                    if (near.distance < EPIC_MATCH) return null
+                    if (decal || near.distance < EPIC_MATCH) return null
                     return (
                       <>
                         {' · '}
@@ -352,6 +368,82 @@ function LayersPanel({ onPlaceImage }: { onPlaceImage: () => void }) {
 
 // MARK: Preview
 
+/** The size of the art itself, without the empty canvas around it, a moment after it changes */
+function useArtSize(on: boolean): { w: number; h: number } | null {
+  const version = useEditor((s) => s.pixelsVersion)
+  const hidden = useEditor((s) => s.hiddenInks)
+  const [size, setSize] = useState<{ w: number; h: number } | null>(null)
+  useEffect(() => {
+    if (!on) return
+    const id = setTimeout(() => {
+      const box = artBounds(editor.composite())
+      setSize(box ? { w: box.w, h: box.h } : null)
+    }, 250)
+    return () => clearTimeout(id)
+  }, [on, version, hidden])
+  return size
+}
+
+const inches = (n: number) => `${+n.toFixed(n < 10 ? 2 : 1)}`
+
+function DecalRows() {
+  const p = useEditor((s) => s.preview)
+  const art = useArtSize(!!p.helmet)
+  const fit = art && decalFit(art, p.decalInches)
+  const name = helmetColorName(p.helmetColor)
+  return (
+    <>
+      <div className="card-row">
+        <div className="row tight" style={{ marginBottom: 6 }}>
+          <b className="grow">Helmet color</b>
+          <span className="hint">{HELMET_COLORS_FROM}</span>
+        </div>
+        <div className="swatch-grid">
+          {HELMET_COLORS.map((c) => (
+            <button key={c.name} className={`swatch ${p.helmetColor.toUpperCase() === c.hex ? 'selected' : ''}`}
+              style={{ background: c.hex }} title={c.name} aria-label={`${c.name} helmet`}
+              onClick={() => editor.setPreview({ helmetColor: c.hex })} />
+          ))}
+          <ColorInput className="swatch" value={p.helmetColor} title="Any helmet color"
+            onChange={(c) => editor.setPreview({ helmetColor: normalizeHex(c) })} />
+        </div>
+        <div className="hint shirt-name">{name ?? `Custom ${p.helmetColor.toUpperCase()}`}</div>
+      </div>
+      <div className="card-row row">
+        <b className="grow">Show on</b>
+        <div className="segmented">
+          <button className={p.helmet ? '' : 'active'} onClick={() => editor.setPreview({ helmet: false })}
+            title="The decal on the plain helmet color">Plain color</button>
+          <button className={p.helmet ? 'active' : ''} onClick={() => editor.setPreview({ helmet: true })}
+            title={`The decal on a ${HELMET.name} batting helmet (5)`}><HelmetIcon size={14} /> Helmet</button>
+        </div>
+      </div>
+      {p.helmet && (
+        <div className="card-row">
+          <div className="row">
+            <b className="grow">Decal size</b>
+            <div className="segmented decal-sizes">
+              {DECAL_SIZES.map((n) => (
+                <button key={n} className={p.decalInches === n ? 'active' : ''} onClick={() => editor.setPreview({ decalInches: n })}
+                  title={`The art's longest side is ${n} in on the helmet`}>{n}</button>
+              ))}
+            </div>
+          </div>
+          <div className="hint" style={{ marginTop: 6 }}>
+            {fit
+              ? `${inches(fit.w)} × ${inches(fit.h)} in on the helmet's side.`
+              : 'Inches on the art\'s longest side.'}
+            {fit && !fit.fits && (
+              <b> Bigger than the smooth part of the side, about {HELMET.panel.w} × {HELMET.panel.h} in, so it runs onto the
+                vents or ridges.</b>
+            )}
+          </div>
+        </div>
+      )}
+    </>
+  )
+}
+
 function PreviewPanel() {
   const p = useEditor((s) => s.preview)
   const collection = shirtCollection(p.shirtCollection)
@@ -365,11 +457,12 @@ function PreviewPanel() {
         Preview
         <span className="sub">
           {p.mode === 'square' ? 'Square'
-            : p.mode === 'realistic' ? realisticLabel(p.garment) : GARMENT_LABEL[p.garment ?? 'tee']}
+            : p.mode === 'decal' ? 'Helmet decal'
+              : p.mode === 'realistic' ? realisticLabel(p.garment) : GARMENT_LABEL[p.garment ?? 'tee']}
         </span>
       </div>
       <div className="card">
-        {p.mode === 'square' ? (
+        {p.mode === 'decal' ? <DecalRows /> : p.mode === 'square' ? (
           <div className="card-row">
             <div style={{ marginBottom: 6 }}><b>Square color</b></div>
             <div className="swatch-grid">
@@ -424,14 +517,17 @@ function PreviewPanel() {
             </div>
           </>
         )}
-        <div className="card-row tinted row">
-          <b className="grow">Behind</b>
-          {['#DCE6FF', '#FFFFFF', '#E8E8E8', '#3A3F4F'].map((c) => (
-            <button key={c} className={`swatch ${p.stageColor === c ? 'selected' : ''}`} style={{ background: c }}
-              aria-label={`Background ${c}`} onClick={() => editor.setPreview({ stageColor: c })} />
-          ))}
-          {custom(p.stageColor, (c) => editor.setPreview({ stageColor: c }), 'Any color behind')}
-        </div>
+        {/* A plain helmet decal has nothing behind it: the helmet color is the whole background */}
+        {(p.mode !== 'decal' || p.helmet) && (
+          <div className="card-row tinted row">
+            <b className="grow">Behind</b>
+            {['#DCE6FF', '#FFFFFF', '#E8E8E8', '#3A3F4F'].map((c) => (
+              <button key={c} className={`swatch ${p.stageColor === c ? 'selected' : ''}`} style={{ background: c }}
+                aria-label={`Background ${c}`} onClick={() => editor.setPreview({ stageColor: c })} />
+            ))}
+            {custom(p.stageColor, (c) => editor.setPreview({ stageColor: c }), 'Any color behind')}
+          </div>
+        )}
       </div>
     </>
   )

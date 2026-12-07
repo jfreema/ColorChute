@@ -15,6 +15,7 @@ export interface DesignSummary {
   optionCount: number
   thumb: string
   swatches: string[]
+  /** What the first option's art is shown on: its shirt color, or its helmet color for a helmet decal */
   shirt?: string
   /** One of my designs that an admin made public */
   public?: boolean
@@ -42,11 +43,14 @@ export function urlFor(b: Blob) {
   return u
 }
 
-function summary(d: { id: string; name: string; updatedAt: number; options: { swatches: string[]; shirtColor?: string }[] }, thumb: string): DesignSummary {
+function summary(
+  d: { id: string; name: string; updatedAt: number; options: { swatches: string[]; shirtColor?: string; helmetColor?: string }[] },
+  thumb: string,
+): DesignSummary {
   const o = d.options[0]
   return {
     id: d.id, name: d.name, updatedAt: d.updatedAt, optionCount: d.options.length, thumb, swatches: o?.swatches ?? [],
-    shirt: o?.shirtColor,
+    shirt: o?.helmetColor ?? o?.shirtColor,
   }
 }
 

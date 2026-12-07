@@ -581,9 +581,11 @@ async function linkPage(env: Env, url: URL, kind: 's' | 'p', id: string): Promis
   const option = options.find((o) => o.id === url.searchParams.get('option')) ?? options[0]
   const base = kind === 's' ? `/api/shared/${id}` : `/api/public/designs/${id}`
   const names = options.map((o) => o.name).filter(Boolean)
+  // An option saved in helmet decal mode keeps a helmet color instead of a shirt color
+  const decal = !!(option as { helmetColor?: string }).helmetColor
   const description = options.length === 1
-    ? 'A shirt design. Open it to see it on a shirt.'
-    : `${options.length} color options: ${names.slice(0, 4).join(', ')}${names.length > 4 ? ' and more' : ''}. Open it to compare them on a shirt.`
+    ? (decal ? 'A helmet decal. Open it to see it on a batting helmet.' : 'A shirt design. Open it to see it on a shirt.')
+    : `${options.length} color options: ${names.slice(0, 4).join(', ')}${names.length > 4 ? ' and more' : ''}. Open it to compare them on a ${decal ? 'batting helmet' : 'shirt'}.`
   const esc = (s: string) => s.replace(/[&<>"]/g, (c) => `&#${c.charCodeAt(0)};`)
   const tag = (property: string, content: string) => `<meta property="${property}" content="${esc(content)}">`
   const tags = [

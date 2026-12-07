@@ -3,6 +3,7 @@ import { useAccount } from '../editor/account'
 import { save, share, unshare, useDesigns } from '../editor/designs'
 import { buildLink, stageView } from '../editor/links'
 import { editor, useEditor } from '../editor/store'
+import { HELMET, helmetColorName } from '../lib/helmet'
 import { shirtColorName } from '../lib/palettes'
 import { GARMENT_LABEL, realisticLabel } from '../lib/shirt'
 import { Dialog } from './Dialog'
@@ -61,10 +62,13 @@ export function ShareDialog({ onClose }: { onClose: () => void }) {
   const send = () => link && navigator.share({ title: designName, url: link }).catch(() => {})
 
   const shirt = shirtColorName(preview.shirtColor, preview.shirtCollection)
+  const helmet = helmetColorName(preview.helmetColor) ?? preview.helmetColor.toUpperCase()
   const look = preview.mode === 'square'
     ? 'Square background'
-    : `${preview.mode === 'realistic' ? realisticLabel(preview.garment) : GARMENT_LABEL[preview.garment ?? 'tee']}, ` +
-      (shirt?.name ?? preview.shirtColor.toUpperCase())
+    : preview.mode === 'decal'
+      ? (preview.helmet ? `${HELMET.name} helmet, ${helmet}, ${preview.decalInches} in decal` : `Helmet decal on ${helmet}`)
+      : `${preview.mode === 'realistic' ? realisticLabel(preview.garment) : GARMENT_LABEL[preview.garment ?? 'tee']}, ` +
+        (shirt?.name ?? preview.shirtColor.toUpperCase())
 
   if (!designId) {
     return (

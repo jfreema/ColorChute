@@ -1,5 +1,6 @@
 import { hexToRgba } from '../lib/color'
 import { CAMO_TILE, camoTileUrl } from '../lib/camo'
+import { decalDpi, decalInches, HELMET, helmetBox, helmetColorName, helmetStudio } from '../lib/helmet'
 import { epicColorName, nearestEpicColor, shirtCamo, shirtColorName } from '../lib/palettes'
 import { DEFAULT_DPI, ExportSettings, slug, TARGETS } from '../lib/printSpecs'
 import { setPngDpi } from '../lib/png'
@@ -9,8 +10,8 @@ import {
 } from '../lib/shirt'
 import type { Garment } from '../lib/shirt'
 import { makeZip } from '../lib/zip'
-import { ctx2d, makeCanvas, readPixels } from './doc'
-import { Check, designInks, inkColors, orderNote, screenChecks, shirtChecks } from './checks'
+import { artBounds, ctx2d, makeCanvas, readPixels } from './doc'
+import { Check, decalChecks, designInks, inkColors, orderNote, screenChecks, shirtChecks } from './checks'
 import { getDesigns } from './designs'
 import { contentBounds, hideInks } from './pixels'
 import { editor, PreviewSettings, resizeCanvas } from './store'
@@ -58,7 +59,8 @@ export async function buildExport(
   let dpi: number | null
   const bg =
     s.background === 'transparent' ? null
-      : s.background === 'shirt' ? preview.shirtColor
+      // in helmet decal mode the color behind the art is the helmet's
+      : s.background === 'shirt' ? (preview.mode === 'decal' ? preview.helmetColor : preview.shirtColor)
         : s.background === 'board' ? (preview.boardColor === 'transparent' ? null : preview.boardColor)
           : s.customBackground
 
@@ -72,7 +74,10 @@ export async function buildExport(
     const t = TARGETS[s.target]
     dpi = t.dpi
     c = trimmed(c)
-    if (t.sizing.kind === 'keep') {
+    if (t.sizing.kind === 'inches') {
+      // A decal keeps every pixel; the DPI says how big it prints
+      dpi = decalDpi(Math.max(c.width, c.height), preview.decalInches)
+    } else if (t.sizing.kind === 'keep') {
       if (docDpi !== DEFAULT_DPI && docDpi > 0) {
         // Keep the printed size: a 150 DPI design is resampled to 300
         const k = DEFAULT_DPI / docDpi
@@ -98,7 +103,9 @@ export async function buildExport(
 
   const px = readPixels(c)
   const inks = inkColors(px).map((k) => ({
-    name: epicColorName(k.hex) ?? `Custom color (closest Epic color: ${nearestEpicColor(k.hex).swatch.name})`,
+    // Epic doesn't print decals, so a decal's other colors just go by their hex
+    name: epicColorName(k.hex)
+      ?? (s.target === 'decal' ? undefined : `Custom color (closest Epic color: ${nearestEpicColor(k.hex).swatch.name})`),
     hex: k.hex,
   }))
   const final = withBackground(c, bg)
@@ -109,8 +116,11 @@ export async function buildExport(
     if (bg) checks.push({ label: 'Background', status: 'warn', detail: 'A solid background is on. Epic wants transparent.' })
   } else if (s.target === 'logo') checks = screenChecks(px, png.length, 1024 * 1024)
   else if (s.target === 'icon') checks = screenChecks(px, png.length, 500 * 1024)
+  else if (s.target === 'decal') checks = decalChecks(px, dpi ?? DEFAULT_DPI)
   else checks = []
-  const suffix = s.target === 'custom' ? `${final.width}px` : TARGETS[s.target].suffix(final.width, final.height)
+  const suffix = s.target === 'custom' ? `${final.width}px`
+    : s.target === 'decal' ? `decal-${String(decalInches(preview.decalInches)).replace('.', '-')}in`
+      : TARGETS[s.target].suffix(final.width, final.height)
   return { canvas: final, art: c, dpi, png, checks: dedupe(checks), inks, fileName: `${slug(baseName)}-${suffix}.png` }
 }
 
@@ -125,6 +135,9 @@ function dedupe(checks: Check[]): Check[] {
   return out
 }
 
+/** The preview on the shirt background it had before helmet decal mode, for the Epic package's shirt mockup */
+export const onShirt = (p: PreviewSettings): PreviewSettings => (p.mode === 'decal' ? { ...p, mode: p.shirtMode ?? 'shirt' } : p)
+
 /**
  * The art on a shirt of the preview's color, its top on the print area's top. `sizeMode` sizes it as the preview's
  * setting does; left out, the art is at print size when the DPI is known.
@@ -132,6 +145,7 @@ function dedupe(checks: Check[]): Check[] {
 export async function renderMockup(
   art: HTMLCanvasElement, preview: PreviewSettings, dpi: number | null, sizeMode?: PreviewSettings['sizeMode'],
 ): Promise<HTMLCanvasElement> {
+  if (preview.mode === 'decal') return renderDecalMockup(art, preview)
   const k = 1.6
   const garment = preview.garment ?? 'tee'
   // Realistic is the garment's studio photo; the others use its drawing
@@ -174,6 +188,56 @@ export async function renderMockup(
   return c
 }
 
+/**
+ * Helmet decal mode's picture, as the stage shows it: the art on the helmet photo, its longest side the picked size
+ * and its middle on the side panel, or on the plain helmet color when the helmet isn't showing.
+ */
+async function renderDecalMockup(art: HTMLCanvasElement, preview: PreviewSettings): Promise<HTMLCanvasElement> {
+  const color = preview.helmetColor
+  if (!preview.helmet) {
+    // The whole document with a little room around it, no bigger than it needs to be
+    const side = Math.max(art.width, art.height) * 1.12
+    const k = Math.min(1, 2400 / side)
+    const c = makeCanvas(Math.round(side * k), Math.round(side * k))
+    const g = ctx2d(c)
+    g.imageSmoothingQuality = 'high'
+    g.fillStyle = color
+    g.fillRect(0, 0, c.width, c.height)
+    g.drawImage(art, (c.width - art.width * k) / 2, (c.height - art.height * k) / 2, art.width * k, art.height * k)
+    return c
+  }
+  const k = 1.6
+  const studio = helmetStudio(color)
+  const c = makeCanvas(Math.round(HELMET.width * k), Math.round(HELMET.height * k))
+  const g = ctx2d(c)
+  g.imageSmoothingQuality = 'high'
+  const [backdrop, shade, light, trim] = await Promise.all(
+    [studio.backdrop, studio.shade, studio.light, studio.trim!].map(loadImage),
+  )
+  g.drawImage(backdrop, 0, 0, c.width, c.height)
+  // the helmet: its color, cut to its outline
+  const shell = makeCanvas(c.width, c.height)
+  const sg = ctx2d(shell)
+  sg.fillStyle = color
+  sg.fillRect(0, 0, c.width, c.height)
+  sg.globalCompositeOperation = 'destination-in'
+  sg.drawImage(shade, 0, 0, c.width, c.height)
+  g.drawImage(shell, 0, 0)
+  // the photo's box in the art's pixels says where the art goes in the photo's
+  const box = helmetBox(artBounds(art) ?? { x: 0, y: 0, w: art.width, h: art.height }, preview.decalInches)
+  const s = c.width / box.w
+  g.drawImage(art, -box.x * s, -box.y * s, art.width * s, art.height * s)
+  g.globalCompositeOperation = 'multiply'
+  g.drawImage(shade, 0, 0, c.width, c.height)
+  g.globalCompositeOperation = 'screen'
+  g.globalAlpha = studioLightOpacity(color)
+  g.drawImage(light, 0, 0, c.width, c.height)
+  g.globalAlpha = 1
+  g.globalCompositeOperation = 'source-over'
+  g.drawImage(trim, 0, 0, c.width, c.height)
+  return c
+}
+
 /** Puts the art on the mockup's print area, at print size when the DPI is known */
 function drawArt(
   g: CanvasRenderingContext2D, art: HTMLCanvasElement, dpi: number | null, f: { x: number; y: number }, k: number,
@@ -198,16 +262,20 @@ function shownArt(): HTMLCanvasElement {
 
 /**
  * Downloads the shirt preview as it is on screen, as a PNG to share: the open color option placed and sized as the
- * stage has it, on the preview's shirt color. Named for the design, the option and the shirt color.
+ * stage has it, on the preview's shirt color. Named for the design, the option and the shirt color. In helmet decal
+ * mode it's the decal on the helmet, or on the plain helmet color.
  */
 export async function saveMockup(): Promise<void> {
   const { preview, name, dpi } = editor.state
   const d = getDesigns()
   const option = d.options.find((o) => o.id === d.optionId)?.name
-  const shirt = shirtColorName(preview.shirtColor, preview.shirtCollection)?.name
+  const decal = preview.mode === 'decal'
+  const on = decal
+    ? `${helmetColorName(preview.helmetColor) ?? ''} helmet`
+    : shirtColorName(preview.shirtColor, preview.shirtCollection)?.name
   const m = await renderMockup(shownArt(), preview, dpi, preview.sizeMode)
-  const parts = [d.designName || name, option, shirt].filter((p): p is string => !!p)
-  await download(await encodePng(m, null), `${slug(...parts)}-mockup.png`, 'image/png')
+  const parts = [d.designName || name, option, on].filter((p): p is string => !!p)
+  await download(await encodePng(m, null), `${slug(...parts)}-${decal && !preview.helmet ? 'decal' : 'mockup'}.png`, 'image/png')
 }
 
 interface Downloads {
@@ -250,7 +318,8 @@ export async function epicPackage(
   const name = slug(baseName)
   const files: { name: string; data: Uint8Array }[] = [{ name: result.fileName, data: result.png }]
   if (extras.mockup) {
-    const m = await renderMockup(trimmedOrSame(art), preview, result.dpi)
+    // A shirt print's mockup is on a shirt, even when it's exported from helmet decal mode
+    const m = await renderMockup(trimmedOrSame(art), onShirt(preview), result.dpi)
     files.push({ name: `${name}-mockup.png`, data: await encodePng(m, null) })
   }
   if (extras.colors) {

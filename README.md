@@ -13,6 +13,8 @@ requirements.
 - **Try color schemes fast.** Fill areas, or swap one color for another across the whole design.
 - **Keep every colorway.** Save a design once and keep several color options of it side by side.
 - **See it on a shirt.** Preview on a plain square, a simple t-shirt or a realistic t-shirt, in any shirt color.
+- **Tweak helmet decals.** Helmet decal mode shows a sticker on a plain helmet color, or on a Champro HXE batting
+  helmet at the size it will print.
 - **Send it to the printer.** Export a PNG with or without a background, sized and checked against Epic Sports' specs.
 - **Share it.** Send a view-only link that opens the design on the same color option, shirt and zoom you're looking at.
 

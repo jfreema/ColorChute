@@ -140,6 +140,8 @@ input[type='number'] { -moz-appearance: textfield; }
 .segmented button + button { border-left: var(--outline) solid var(--ink); }
 .segmented button:hover { background: var(--hover); }
 .segmented button.active { background: var(--blue); color: #fff; }
+/* Five decal sizes side by side in the narrow side panel */
+.segmented.decal-sizes button { padding: 0 7px; min-width: 30px; justify-content: center; text-align: center; }
 
 .field {
   height: 28px;
@@ -627,6 +629,12 @@ pre.note {
 }
 @media (max-width: 600px) {
   .stage .float.bl .lbl { display: none; }
+  /* Helmet decal mode's helmet button sits above the background switch, clear of the zoom buttons */
+  .stage .float.bl { flex-direction: column-reverse; align-items: flex-start; }
+  /* Four backgrounds and the zoom buttons share a phone's width */
+  .stage .float.bl .segmented button { padding: 0 8px; }
+  .stage .float.br { gap: 6px; }
+  .zoom-label { min-width: 46px; }
 }
 
 /* MARK: Accounts */

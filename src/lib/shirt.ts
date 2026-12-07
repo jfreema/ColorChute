@@ -119,6 +119,8 @@ export interface Studio {
   backdrop: string
   shade: string
   light: string
+  /** Parts of the photo that keep their own colors, drawn over everything else (the helmet's padding and logo) */
+  trim?: string
 }
 
 /**

@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { designInks } from '../editor/checks'
-import { readPixels } from '../editor/doc'
+import { artBounds, readPixels } from '../editor/doc'
 import { stageView } from '../editor/links'
 import { hexToRgba } from '../lib/color'
 import { hideInks, Rect } from '../editor/pixels'
@@ -10,8 +10,10 @@ import {
   basicShirt, GARMENT_LABEL, PRINT_CENTER_X, printScale, printTop, SHIRT_H, SHIRT_W, studioFor, studioLightOpacity, svgUrl,
 } from '../lib/shirt'
 import { CAMO_TILE } from '../lib/camo'
+import { HELMET, helmetBox, helmetStudio } from '../lib/helmet'
 import { shirtBackground, shirtCamo } from '../lib/palettes'
-import { ImageDown, Maximize, Maximize2, Minimize2, Redo2, Shirt, Square, Undo2, ZoomIn, ZoomOut } from './icons'
+import { HelmetIcon } from './HelmetIcon'
+import { ImageDown, Maximize, Maximize2, Minimize2, Redo2, Shirt, Square, Sticker, Undo2, ZoomIn, ZoomOut } from './icons'
 
 interface View {
   zoom: number
@@ -79,13 +81,49 @@ export function Stage({ onDropFiles, focus, onToggleFocus, onSaveMockup }: {
   // MARK: Scene layout, in document pixels
 
   const garment = preview.garment ?? 'tee'
+  // Helmet decal mode: the art on the plain helmet color, or on the helmet's photo
+  const decal = preview.mode === 'decal'
+  const helmetOn = decal && !!preview.helmet
   // The realistic background is a studio photo of the garment
-  const photo = preview.mode === 'realistic' ? studioFor(garment, preview.photo) : null
+  const photo = useMemo(
+    () => (helmetOn ? helmetStudio(preview.helmetColor) : preview.mode === 'realistic' ? studioFor(garment, preview.photo) : null),
+    [helmetOn, preview.helmetColor, preview.mode, garment, preview.photo],
+  )
+
+  // The helmet photo is placed around the art, so it needs the box around the art: measured right away for a new
+  // document or when the helmet comes on, and a moment after an edit so the helmet doesn't shift mid-stroke
+  const [artBox, setArtBox] = useState<Rect | null>(null)
+  const measured = useRef('')
+  useLayoutEffect(() => {
+    if (!helmetOn) {
+      measured.current = ''
+      return
+    }
+    const measure = () => {
+      const b = artBounds(editor.composite())
+      setArtBox((old) => (old && b && old.x === b.x && old.y === b.y && old.w === b.w && old.h === b.h ? old : b))
+    }
+    const doc = `${width}x${height}`
+    if (measured.current !== doc) {
+      measured.current = doc
+      measure()
+      return
+    }
+    const id = setTimeout(measure, 250)
+    return () => clearTimeout(id)
+  }, [helmetOn, pixelsVersion, width, height])
+
   const scene = useMemo(() => {
-    if (preview.mode === 'square') {
+    if (preview.mode === 'square' || (decal && !helmetOn)) {
       const side = Math.max(width, height) * 1.12
       const board = { x: width / 2 - side / 2, y: height / 2 - side / 2, w: side, h: side }
-      return { bounds: board, board, shirt: null, studio: null }
+      // A plain decal has no board: the helmet color fills the stage
+      return { bounds: board, board: decal ? null : board, shirt: null, studio: null }
+    }
+    if (helmetOn) {
+      // The art's longest side is the picked decal size, its middle on the helmet's side panel
+      const studio = helmetBox(artBox ?? { x: 0, y: 0, w: width, h: height }, preview.decalInches)
+      return { bounds: studio, board: null, shirt: null, studio }
     }
     const s = printScale(width, height, dpi, preview.sizeMode)
     // shirt units to document pixels, with the print area's top center on the art's top center
@@ -97,7 +135,7 @@ export function Stage({ onDropFiles, focus, onToggleFocus, onSaveMockup }: {
     }
     const shirt = toDoc({ x: 0, y: 0, w: SHIRT_W, h: SHIRT_H })
     return { bounds: shirt, board: null, shirt, studio: null }
-  }, [preview.mode, preview.sizeMode, garment, photo, width, height, dpi])
+  }, [preview.mode, preview.sizeMode, garment, photo, width, height, dpi, decal, helmetOn, artBox, preview.decalInches])
 
   const fit = useCallback(() => {
     const b = frame.current ?? scene.bounds
@@ -122,7 +160,13 @@ export function Stage({ onDropFiles, focus, onToggleFocus, onSaveMockup }: {
   }, [])
 
   // Refit when the document or background changes shape
-  useEffect(fitAll, [width, height, preview.mode, preview.sizeMode, garment, preview.photo, size.w > 0 && size.h > 0]) // eslint-disable-line
+  useEffect(fitAll, [width, height, preview.mode, preview.sizeMode, garment, preview.photo, helmetOn, size.w > 0 && size.h > 0]) // eslint-disable-line
+
+  // The helmet moves and grows around the art when the art's box or the decal size changes: a fitted view stays
+  // fitted, a zoomed one stays on the art
+  useEffect(() => {
+    if (helmetOn && fitted.current) fit()
+  }, [artBox, preview.decalInches]) // eslint-disable-line
 
   // A design link's view: fill the stage with what its sender saw. (After the refit above, which a link's new
   // background can set off in the same render.)
@@ -205,6 +249,13 @@ export function Stage({ onDropFiles, focus, onToggleFocus, onSaveMockup }: {
     g.setLineDash([5, 4])
     g.strokeStyle = 'rgba(23,31,61,0.35)'
     g.strokeRect(Math.round(sx(0)) + 0.5, Math.round(sy(0)) + 0.5, Math.round(width * zoom), Math.round(height * zoom))
+    if (editor.state.preview.mode === 'decal') {
+      // A helmet color can be as dark as the ink, so the gaps get light dashes
+      g.lineDashOffset = 4.5
+      g.strokeStyle = 'rgba(255,255,255,0.4)'
+      g.strokeRect(Math.round(sx(0)) + 0.5, Math.round(sy(0)) + 0.5, Math.round(width * zoom), Math.round(height * zoom))
+      g.lineDashOffset = 0
+    }
 
     const ants = (path: () => void) => {
       g.setLineDash([5, 5])
@@ -279,7 +330,7 @@ export function Stage({ onDropFiles, focus, onToggleFocus, onSaveMockup }: {
     }
   }, [segments, size, width, height, space])
 
-  useEffect(drawOverlay, [drawOverlay, view, cropRect, tool, brushSize])
+  useEffect(drawOverlay, [drawOverlay, view, cropRect, tool, brushSize, decal])
 
   // Marching ants
   useEffect(() => {
@@ -448,7 +499,7 @@ export function Stage({ onDropFiles, focus, onToggleFocus, onSaveMockup }: {
     <div
       ref={box}
       className="stage"
-      style={{ background: preview.stageColor, cursor: cursorStyle }}
+      style={{ background: decal && !helmetOn ? preview.helmetColor : preview.stageColor, cursor: cursorStyle }}
       onPointerDown={onPointerDown}
       onPointerMove={onPointerMove}
       onPointerUp={onPointerUp}
@@ -484,7 +535,10 @@ export function Stage({ onDropFiles, focus, onToggleFocus, onSaveMockup }: {
         <>
           <img className="layer-img" alt="" src={photo.backdrop} style={place(scene.studio)} />
           <div className="layer-img" style={{
-            ...place(scene.studio), background: shirtBackground(preview.shirtColor, CAMO_TILE * (scene.studio.w / photo.rect.w) * zoom),
+            ...place(scene.studio),
+            background: helmetOn
+              ? preview.helmetColor
+              : shirtBackground(preview.shirtColor, CAMO_TILE * (scene.studio.w / photo.rect.w) * zoom),
             WebkitMaskImage: studioMask, maskImage: studioMask, WebkitMaskSize: '100% 100%', maskSize: '100% 100%',
           }} />
         </>
@@ -501,7 +555,8 @@ export function Stage({ onDropFiles, focus, onToggleFocus, onSaveMockup }: {
         <>
           <img className="layer-img blend-multiply" alt="" src={photo.shade} style={place(scene.studio)} />
           <img className="layer-img blend-screen" alt="" src={photo.light}
-            style={{ ...place(scene.studio), opacity: studioLightOpacity(preview.shirtColor) }} />
+            style={{ ...place(scene.studio), opacity: studioLightOpacity(helmetOn ? preview.helmetColor : preview.shirtColor) }} />
+          {photo.trim && <img className="layer-img" alt="" src={photo.trim} style={place(scene.studio)} />}
         </>
       )}
       <canvas ref={overlay} className="overlay" style={{ width: size.w, height: size.h }} />
@@ -509,17 +564,24 @@ export function Stage({ onDropFiles, focus, onToggleFocus, onSaveMockup }: {
       <div className="float bl" onPointerDown={(e) => e.stopPropagation()}>
         <div className="segmented" role="radiogroup" aria-label="Background">
           {([
-            ['square', 'Square', <Square size={13} key="s" />],
-            ['shirt', GARMENT_LABEL[garment], <Shirt size={13} key="t" />],
-            ['realistic', 'Realistic', <Shirt size={13} key="r" fill="currentColor" />],
-          ] as const).map(([m, label, icon]) => (
+            ['square', 'Square', <Square size={13} key="s" />, 'Square background (1)'],
+            ['shirt', GARMENT_LABEL[garment], <Shirt size={13} key="t" />, `${GARMENT_LABEL[garment]} background (2)`],
+            ['realistic', 'Realistic', <Shirt size={13} key="r" fill="currentColor" />, 'Realistic background (3)'],
+            ['decal', 'Decal', <Sticker size={13} key="d" />, 'Helmet decal: the art on a helmet color (4)'],
+          ] as const).map(([m, label, icon, title]) => (
             <button key={m} className={preview.mode === m ? 'active' : ''} role="radio" aria-checked={preview.mode === m}
-              onClick={() => editor.setPreview({ mode: m })}
-              title={`${label} background (${m === 'square' ? 1 : m === 'shirt' ? 2 : 3})`}>
+              onClick={() => editor.setPreview({ mode: m })} title={title}>
               {icon} <span className="lbl">{label}</span>
             </button>
           ))}
         </div>
+        {decal && (
+          <button className={`btn small ${helmetOn ? 'on' : ''}`} aria-pressed={helmetOn}
+            onClick={() => editor.setPreview({ helmet: !helmetOn })}
+            title={`${helmetOn ? 'Back to the plain helmet color' : `Show the decal on a ${HELMET.name} batting helmet`} (5)`}>
+            <HelmetIcon size={14} /> Helmet
+          </button>
+        )}
       </div>
       <div className="float br" onPointerDown={(e) => e.stopPropagation()}>
         <button className="btn small icon" title="Zoom out (Ctrl -)" onClick={() => zoomAt(1 / 1.25, size.w / 2, size.h / 2)}>
@@ -537,7 +599,8 @@ export function Stage({ onDropFiles, focus, onToggleFocus, onSaveMockup }: {
       </div>
       <div className="float tr" onPointerDown={(e) => e.stopPropagation()}>
         {onSaveMockup && preview.mode !== 'square' && (
-          <button className="btn small" disabled={savingMockup} title="Download this shirt as a PNG image to share"
+          <button className="btn small" disabled={savingMockup}
+            title={decal ? 'Download this decal preview as a PNG image to share' : 'Download this shirt as a PNG image to share'}
             onClick={async () => {
               setSavingMockup(true)
               try {

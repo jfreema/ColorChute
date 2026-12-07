@@ -24,6 +24,8 @@ export interface ColorOption {
   swatches: string[]
   /** The preview shirt color it was saved with, so each option brings its own shirt back */
   shirtColor?: string
+  /** For an option saved in helmet decal mode, the helmet color instead: it marks the design as a helmet decal */
+  helmetColor?: string
   thumbnail: Blob
   layers: { id: string; name: string; visible: boolean; opacity: number; png: Blob }[]
 }
@@ -43,6 +45,7 @@ export interface DesignsState {
   designId: string | null
   optionId: string | null
   designName: string
+  /** `shirt` is what the art is shown on: the option's shirt color, or its helmet color for a helmet decal */
   options: { id: string; name: string; swatches: string[]; thumb: string; shirt?: string }[]
   /**
    * Whether the open design is one of mine, a public one, or one opened from someone's share link. Saving a public or
@@ -121,7 +124,8 @@ async function snapshotOption(id: string, name: string): Promise<ColorOption> {
   const swatches = dominantColors(readPixels(editor.composite()), 6).map((c) => c.hex)
   return {
     id, name, updatedAt: Date.now(), width: s.width, height: s.height, dpi: s.dpi, activeId: s.activeId, swatches,
-    shirtColor: s.preview.shirtColor,
+    // A helmet decal keeps its helmet color, and no shirt
+    ...(s.preview.mode === 'decal' ? { helmetColor: s.preview.helmetColor } : { shirtColor: s.preview.shirtColor }),
     thumbnail: await thumbnail(),
     layers: await Promise.all(
       s.layers.map(async (l) => ({
@@ -144,14 +148,15 @@ async function loadOption(o: ColorOption) {
     width: o.width, height: o.height, dpi: o.dpi, layers,
     activeId: layers.some((l) => l.id === o.activeId) ? o.activeId : layers[0].id,
   })
-  if (o.shirtColor) editor.setPreview({ shirtColor: o.shirtColor })
+  if (o.helmetColor) editor.setPreview({ helmetColor: o.helmetColor })
+  else if (o.shirtColor) editor.setPreview({ shirtColor: o.shirtColor })
 }
 
 function summarize(d: Design) {
   set({
     designId: d.id, designName: d.name,
     options: d.options.map((o) => ({
-      id: o.id, name: o.name, swatches: o.swatches, thumb: urlFor(o.thumbnail), shirt: o.shirtColor,
+      id: o.id, name: o.name, swatches: o.swatches, thumb: urlFor(o.thumbnail), shirt: o.helmetColor ?? o.shirtColor,
     })),
   })
 }
@@ -301,6 +306,9 @@ async function load(designId: string, from: OpenFrom, optionId?: string): Promis
   const o = d.options.find((x) => x.id === optionId) ?? d.options[0]
   editor.showAllInks()
   await loadOption(o)
+  // A helmet decal opens in helmet decal mode, and a shirt design goes back to the shirt. Only opening a design
+  // does this: switching between its options leaves the background alone.
+  editor.setDecalMode(!!o.helmetColor)
   set({ optionId: o.id, openFrom: from })
   summarize(d)
   editor.markSaved(d.name)

@@ -34,7 +34,7 @@ Fake values are fine: insert a user and a session (`token_hash` is the SHA-256 h
 | Saved designs | `src/editor/designs.ts` (library, color options), `storage.ts` (the account on the server, public and shared designs, and old IndexedDB copies), `links.ts` (share link addresses), `src/lib/idb.ts` |
 | Accounts | `src/editor/account.ts` (sign-in pop-up, who can edit), `worker/index.ts` (the API: Google OAuth, sessions, approvals, designs, public designs and share links in D1) |
 | Export | `src/editor/exporting.ts` (presets, mockup, Epic package) |
-| Specs and palettes | `src/lib/printSpecs.ts`, `src/lib/palettes.ts`, `src/lib/shirt.ts` (shirt SVGs) |
+| Specs and palettes | `src/lib/printSpecs.ts`, `src/lib/palettes.ts`, `src/lib/shirt.ts` (shirt SVGs), `src/lib/helmet.ts` (helmet decal mode) |
 | Custom print colors | `src/editor/customColors.ts` (the account's list, add and remove), `src/lib/customColorList.ts` (rules shared with the Worker) |
 | UI | `src/App.tsx` (shortcuts, files), `src/components/*`, `src/styles.css` |
 
@@ -89,10 +89,22 @@ Fake values are fine: insert a user and a session (`token_hash` is the SHA-256 h
   (backdrop, shade, light) in `public/shirt/<photo>/`, recolored to any shirt color. `preview.photo` keeps it and
   share links send `photo=`. Place a new photo at the drawing's inch scale using the collar width and shoulder to hem
   length, not the chest you can see: on a model the arms hide the shirt's sides.
-- **A saved mockup is the stage as it is** (Jared, 2026-11-15). Save image on the stage (shirt backgrounds only) and
+- **A saved mockup is the stage as it is** (Jared, 2026-11-15). Save image on the stage (every background but Square) and
   the Export dialog's Mockup button both call `saveMockup` in `exporting.ts`: the whole document placed and sized as
   the stage has it, on the preview's shirt color, with hidden inks left out, never the export's background color.
   The Epic package's mockup is a print proof instead: the trimmed print art with every ink.
+- **Helmet decal mode is a fourth background** (Jared, 2026-12-07), for sticker designs. `preview.mode === 'decal'`
+  shows the art on the plain helmet color (no square, the color fills the stage), and `preview.helmet` puts it on a
+  photo of a Champro HXE batting helmet instead (`src/lib/helmet.ts`: the 17 HXE Matte colors, the photo's layers in
+  `public/helmet/hxe/`, built from one of Champro's product photos by `helmet-mockup-build.py` in the project's
+  files). The helmet is placed around the art's bounding box, not the canvas, so empty canvas doesn't change the
+  size: the art's longest side shows `preview.decalInches` long on the side panel, at the photo's estimated 84 px
+  per inch. Shirt settings are untouched by it, and `shirtMode` remembers which shirt background to go back to.
+  An option saved in decal mode stores `helmetColor` instead of `shirtColor`; opening a design switches to decal mode
+  or back to the shirt by that (`load()` in `designs.ts`), switching options within a design doesn't. The decal
+  export target keeps every pixel and writes the DPI that prints it at `decalInches`; it has no ink limit and no Epic
+  color checks, since Epic doesn't print decals. Keys 4 and 5 are decal mode and the helmet. Share links send
+  `bg=decal&helmet=` and `mockup=1&size=` when the helmet shows.
 - **Custom print colors belong to each account** (Jared, 2026-11-16). The Custom group in the fill color palette
   starts with `CUSTOM_STARTERS` (colors read from two of Jared's photos). Once someone adds or removes one, their
   whole list is saved in the `custom_colors` table (`/api/me/colors`), and from then on that list is the group.

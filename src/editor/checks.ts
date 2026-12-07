@@ -1,5 +1,5 @@
 import { EPIC_MATCH, nearestEpicColor } from '../lib/palettes'
-import { EPIC } from '../lib/printSpecs'
+import { DECAL_GOOD_DPI, EPIC } from '../lib/printSpecs'
 import { ctx2d, makeCanvas, readPixels } from './doc'
 import { ColorCount, dominantColors, Pixels } from './pixels'
 
@@ -131,6 +131,26 @@ export function screenChecks(px: Pixels, bytes: number, maxBytes: number): Check
       : stats.solidBorder > 0.9
         ? { label: 'Background', status: 'warn', detail: 'Solid all the way to the edges. Is there a background box to remove?' }
         : { label: 'Background', status: 'pass', detail: 'Transparent around the art' },
+  ]
+}
+
+/**
+ * Checks for a helmet decal. A sticker prints in full color, so there's no ink limit: only that the art has enough
+ * pixels for the size it will print at, and nothing behind it. `dpi` is what prints its longest side at that size.
+ */
+export function decalChecks(px: Pixels, dpi: number): Check[] {
+  const stats = artStats(px)
+  const inch = (n: number) => (n / dpi).toFixed(2).replace(/\.?0+$/, '')
+  return [
+    { label: 'Size', status: 'pass', detail: `${px.width} × ${px.height} px prints ${inch(px.width)} × ${inch(px.height)} in` },
+    dpi >= DECAL_GOOD_DPI
+      ? { label: 'Sharpness', status: 'pass', detail: `${dpi} DPI at that size` }
+      : { label: 'Sharpness', status: 'warn', detail: `${dpi} DPI at that size; ${DECAL_GOOD_DPI} or more prints sharp. Pick a smaller decal or start from bigger art.` },
+    !stats.opaque
+      ? { label: 'Background', status: 'block', detail: 'The design is empty' }
+      : stats.solidBorder > 0.9
+        ? { label: 'Background', status: 'warn', detail: 'Solid all the way to the edges, so the sticker would be a box. Is there a background to remove?' }
+        : { label: 'Background', status: 'pass', detail: 'Transparent around the art, for cutting to its shape' },
   ]
 }
 

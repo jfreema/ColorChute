@@ -1,15 +1,18 @@
 import { useState } from 'react'
 import { detachDesign } from '../editor/designs'
 import { editor } from '../editor/store'
-import { CANVAS_PRESETS, EPIC, SHIRT_CANVAS } from '../lib/printSpecs'
+import { CANVAS_PRESETS, DECAL_CANVAS, EPIC, SHIRT_CANVAS } from '../lib/printSpecs'
 import { Dialog } from './Dialog'
 import { FilePlus } from './icons'
 
 export function NewDesignDialog({ onClose }: { onClose: () => void }) {
-  const [preset, setPreset] = useState('shirt')
-  const [w, setW] = useState(SHIRT_CANVAS.width)
-  const [h, setH] = useState(SHIRT_CANVAS.height)
-  const [dpi, setDpi] = useState(SHIRT_CANVAS.dpi)
+  // In helmet decal mode the next design is most likely another decal
+  const [start] = useState(() => (editor.state.preview.mode === 'decal' ? 'decal' : 'shirt'))
+  const first = start === 'decal' ? DECAL_CANVAS : SHIRT_CANVAS
+  const [preset, setPreset] = useState(start)
+  const [w, setW] = useState(first.width)
+  const [h, setH] = useState(first.height)
+  const [dpi, setDpi] = useState(first.dpi)
   const [name, setName] = useState('')
   const pick = (id: string) => {
     const c = CANVAS_PRESETS.find((x) => x.id === id)!
@@ -23,6 +26,9 @@ export function NewDesignDialog({ onClose }: { onClose: () => void }) {
   const create = () => {
     detachDesign()
     editor.newDocument(w, h, dpi, name.trim() || 'Untitled')
+    // A helmet decal starts in helmet decal mode, and a t-shirt goes back to the shirt
+    if (preset === 'decal') editor.setDecalMode(true)
+    else if (preset === 'shirt') editor.setDecalMode(false)
     onClose()
   }
   return (

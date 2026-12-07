@@ -205,7 +205,7 @@ export function App() {
       const k = e.key.toLowerCase()
       const s = editor.state
       // Looking only: previews, focus and zoom
-      if (viewOnly && !(mod ? ['0', '=', '+', '-'].includes(k) : !e.altKey && ['1', '2', '3', 'f'].includes(k))) return
+      if (viewOnly && !(mod ? ['0', '=', '+', '-'].includes(k) : !e.altKey && ['1', '2', '3', '4', '5', 'f'].includes(k))) return
       if (mod) {
         const run = (fn: () => void) => {
           e.preventDefault()
@@ -234,6 +234,9 @@ export function App() {
       if (k === '1') return editor.setPreview({ mode: 'square' })
       if (k === '2') return editor.setPreview({ mode: 'shirt' })
       if (k === '3') return editor.setPreview({ mode: 'realistic' })
+      if (k === '4') return editor.setPreview({ mode: 'decal' })
+      // The helmet photo, going into helmet decal mode for it when on a shirt
+      if (k === '5') return editor.setPreview({ mode: 'decal', helmet: s.preview.mode !== 'decal' || !s.preview.helmet })
       if (k === '[') return editor.setOptions({ brushSize: Math.max(1, Math.round(s.options.brushSize / 1.25)) })
       if (k === ']') return editor.setOptions({ brushSize: Math.min(2000, Math.round(s.options.brushSize * 1.25) + 1) })
       if (k === 'delete' || k === 'backspace') {
